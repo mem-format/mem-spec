@@ -6,7 +6,7 @@
 **Filename Extension:** `.mem`  
 **Provisional Media Type:** `text/x-mem`  
 **Status:** Unregistered  
-**Namespace URI:** `https://github.com/bopstreams/mem-spec`  
+**Namespace URI:** `https://memformat.org/ns/1`  
 
 *(Note: Future versions MAY register an official media type with IANA.)*
 
@@ -22,7 +22,7 @@ The `.mem` format is designed around five core principles:
 1. **Human-readable:** The format must be easily readable and editable by humans without specialized tooling.
 2. **Machine-parseable:** The structure must allow for strict, deterministic parsing without complex heuristics.
 3. **Git-friendly:** Because it is pure text, it is natively understood by version control. Diffs are readable, and merge conflicts are easily resolved.
-4. **Tool-efficient:** It encourages structural shorthand that implementations can use to increase information density and often reduce transmission overhead.
+4. **Compact:** The format minimizes syntactic overhead while remaining human-readable.
 5. **Tool-independent:** It is a universal protocol, not tied to any single ecosystem.
 
 ### 1.2. Scope
@@ -99,16 +99,22 @@ Parse errors are fatal. Parsers MUST NOT attempt to guess intent for malformed s
 The following state machine summarizes the expected parser behavior for evaluating a line of a `.mem` file:
 
 ```mermaid
-graph TD
-    START --> ReadLine
-    ReadLine --> CommentCheck{Is comment?}
-    CommentCheck -- Yes --> Skip[Ignore Line]
-    CommentCheck -- No --> HeaderCheck{Is header `!`?}
-    Skip --> ReadLine
-    HeaderCheck -- Yes --> Section[Start New Section]
-    HeaderCheck -- No --> Content[Parse Line into Active Section]
+flowchart TD
+    Start --> ReadLine
+
+    ReadLine --> Blank
+    ReadLine --> Comment
+    ReadLine --> Format
+    ReadLine --> Section
+    ReadLine --> Content
+
+    Blank --> ReadLine
+    Comment --> ReadLine
+    Format --> ReadLine
     Section --> ReadLine
     Content --> ReadLine
+
+    ReadLine --> EOF
 ```
 
 ---
@@ -181,6 +187,35 @@ Node (Union Type)
  └── TextLine { Text: String }
 ```
 
+*Note: `TextLine` represents a section line that is neither a property nor a directive.*
+
+### 4.1. Example
+
+Given the following `.mem` snippet:
+```text
+!state
+  task = Build parser
+  !!never rewrite tests
+```
+
+A conforming canonical information model serialized to JSON would resemble:
+```json
+{
+  "name": "state",
+  "children": [
+    {
+      "type": "property",
+      "key": "task",
+      "value": "Build parser"
+    },
+    {
+      "type": "directive",
+      "text": "never rewrite tests"
+    }
+  ]
+}
+```
+
 ---
 
 ## 5. Canonical Serialization (Normative)
@@ -220,15 +255,15 @@ The canonical specification is the version published in the `mem-spec` repositor
 
 ---
 
-## 8. Security Considerations (Normative)
+## 8. Security Considerations (Informative)
 
 `.mem` files may contain project state, credentials, architectural implementation details, or other sensitive information. Implementations SHOULD avoid automatically transmitting `.mem` files to external services or executing code embedded within them without explicit user consent.
 
 ---
 
-## 9. IANA Considerations (Normative)
+## 9. IANA Considerations
 
-This document does not request any IANA actions at this time.
+This document requests no IANA actions.
 
 ---
 
@@ -318,6 +353,7 @@ printable_character = ? any UTF-8 printable character ? ;
 *   **RFC 2119**: Key words for use in RFCs to Indicate Requirement Levels
 *   **RFC 8174**: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words
 *   **RFC 3339**: Date and Time on the Internet: Timestamps
+*   **RFC 5234**: Augmented BNF for Syntax Specifications: ABNF
 *   **SemVer 2.0.0**: Semantic Versioning 2.0.0
 
 **Informative References**

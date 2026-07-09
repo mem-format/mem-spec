@@ -22,7 +22,7 @@ property
     = property_key, [ space ], "=", [ space ], { printable_character } ;
 
 property_key
-    = lowercase_alpha, { alphanumeric | "_" | "-" } ;
+    = lowercase_alpha, { lowercase_alpha | digit | "_" | "-" } ;
 
 identifier
     = lowercase_alpha, { alphanumeric | "_" | "-" } ;
