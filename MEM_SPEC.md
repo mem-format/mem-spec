@@ -10,9 +10,9 @@
 
 ## 1. Introduction (Normative)
 
-The `.mem` format is a lightweight, plain-text specification designed to provide persistent, structured memory for tools that operate on codebases.
+The `.mem` format is a lightweight, plain-text specification designed to provide a portable project-state interchange format.
 
-By standardizing project state as a human-readable file, the `.mem` format ensures that context survives session boundaries and tool handoffs. This format acts as a portable memory layer that works across IDEs, linters, CI tools, and AI assistants, enabling interoperability while representing structured knowledge in a compact form.
+By standardizing project state as a human-readable file, the `.mem` format ensures that context survives session boundaries and tool handoffs. This format acts as a common state layer that works across IDEs, linters, CI tools, documentation generators, and AI assistants, enabling interoperability while representing structured knowledge in a compact form.
 
 ### 1.1. Design Principles
 
@@ -21,7 +21,7 @@ The `.mem` format is designed around five core principles:
 2. **Machine-parseable:** The structure must allow for strict, deterministic parsing without complex heuristics.
 3. **Git-friendly:** Because it is pure text, it is natively understood by version control. Diffs are readable, and merge conflicts are easily resolved.
 4. **Tool-efficient:** It encourages structural shorthand that implementations can use to increase information density and often reduce transmission overhead.
-5. **Tool-independent:** It is a universal protocol, not tied to any single CLI, IDE extension, or agent.
+5. **Tool-independent:** It is a universal protocol, not tied to any single ecosystem.
 
 ### 1.2. Scope
 
@@ -35,7 +35,7 @@ It does **not** define:
 
 ### 1.3. Conformance
 
-A conforming parser MUST produce an internal representation equivalent to the Abstract Syntax Tree (AST) defined in Section 4. It MUST correctly parse all required constructs defined by this specification, and preserve unknown sections and directives byte-for-byte.
+A conforming parser MUST expose information equivalent to the logical model (AST) defined in Section 4. It MUST correctly parse all required constructs defined by this specification, and preserve unknown sections and directives byte-for-byte.
 
 ### 1.4. Terminology
 
@@ -56,17 +56,18 @@ A `.mem` file is an indentation-sensitive, line-oriented document.
 ### 2.2. Whitespace and Indentation
 *   Section headers (`!`) MUST begin at column 0. No leading whitespace is permitted.
 *   Indented lines belong to the current active section.
-*   Parsers MUST support both Space (`\x20`) and Tab (`\x09`) characters for indentation. Mixed indentation is supported.
-*   The specification defines only **one indentation level** inherently (meaning "belongs to section"). Additional nesting is implementation-defined.
+*   Tabs and spaces MAY both be used for indentation.
+*   Parsers MUST NOT assign semantic meaning based on indentation width or mixed characters. Only the *presence* of indentation indicates membership within the current section.
+*   The specification defines only **one indentation level** inherently. Additional nesting is implementation-defined.
 *   Blank lines (lines containing only whitespace or no characters) MUST be ignored by the parser.
 
 ### 2.3. Comments
 *   Any line where the first non-whitespace character is a hash (`#`) is a comment.
-*   Comments MUST be completely ignored by the parser, though they MAY be preserved in the AST.
+*   Comments MUST be completely ignored by the parser, though they MAY be preserved in the logical model.
 *   Inline comments (e.g., `key = value # comment`) are NOT supported. The `#` must be the first non-whitespace character on the line.
 
 ### 2.4. Semantic Model: Duplicates & Empty Values
-*   **Duplicate Sections:** Duplicate sections are fully legal. Parsers MUST preserve all occurrences in the AST. Merging logic is delegated to downstream applications.
+*   **Duplicate Sections:** Duplicate sections are fully legal. Parsers MUST preserve all occurrences in the logical model. Merging logic is delegated to downstream applications.
 *   **Duplicate Keys:** Duplicate keys within a section are fully legal. Parsers MUST preserve all occurrences. Merging logic is delegated to downstream applications.
 *   **Empty Values:** Empty values for properties (e.g. `key = `) and empty comments (bare `#`) are legal.
 
@@ -76,6 +77,11 @@ Parse errors are fatal. Parsers MUST NOT attempt to guess intent for malformed s
 *   The `!format` declaration is not the first non-comment line.
 *   The format version string is an invalid semantic version.
 *   Reserved syntax is malformed.
+
+**Examples of Malformed Syntax:**
+*   `!format` (Missing version string)
+*   `!state\n=` (Property missing key)
+*   `!!` (Directive missing text)
 
 ### 2.6. Version Negotiation
 *   Implementations MUST reject unsupported major versions.
@@ -126,13 +132,13 @@ Directives are immediate instructions or rules aimed directly at the system read
 Standard property assignment within sections.
 *   **Syntax:** `[indent]<key> = <value>`
 *   Keys MUST match the regular expression: `[a-zA-Z][a-zA-Z0-9_-]*`
-*   **Escaping:** No complex escaping is required. The key is defined as all text before the first `=` character, trimmed of leading/trailing whitespace. The value is defined as all text after the first `=` character until the end of the line, trimmed.
+*   **Escaping:** No complex escaping is required. The key is defined as all text before the first `=` character, trimmed of leading/trailing whitespace. Keys MUST NOT contain spaces. The value is defined as all text after the first `=` character until the end of the line, trimmed.
 
 ---
 
-## 4. Parser Output AST (Normative)
+## 4. Parser Output Logical Model (Normative)
 
-A conforming parser MUST produce an internal representation equivalent to the following Abstract Syntax Tree (AST):
+A conforming parser MUST expose information equivalent to the following canonical information model:
 
 ```text
 Document
@@ -148,7 +154,7 @@ Section
 Node (Union Type)
  ├── Property { Key: String, Value: String }
  ├── Directive { Text: String }
- └── RawText { Text: String }
+ └── Raw { Text: String }
 ```
 
 ---
@@ -175,7 +181,7 @@ To ensure forward compatibility and prevent destructive edits, parsers MUST adhe
 
 *   Future versions MUST NOT break valid 1.x documents without a major version increment.
 *   Future revisions SHOULD avoid introducing syntax that changes the interpretation of existing valid documents.
-*   Unknown constructs conforming to the lexical grammar MUST be preserved byte-for-byte whenever possible.
+*   Unknown constructs conforming to the lexical grammar MUST be preserved byte-for-byte.
 *   Malformed syntax MUST generate an error.
 *   Unknown sections MUST be preserved.
 *   Unknown directives MUST be preserved.
@@ -185,7 +191,7 @@ To ensure forward compatibility and prevent destructive edits, parsers MUST adhe
 
 ## 7. Governance (Normative)
 
-The authoritative specification is the version published in the `mem-spec` repository.
+The canonical specification is the version published in the `mem-spec` repository.
 
 ---
 
@@ -230,7 +236,10 @@ directive
     = "!!", { printable_character } ;
 
 property
-    = identifier, [ space ], "=", [ space ], { printable_character } ;
+    = property_key, [ space ], "=", [ space ], { printable_character } ;
+
+property_key
+    = alpha, { alphanumeric | "_" | "-" } ;
 
 identifier
     = lowercase_alpha, { alphanumeric | "_" | "-" } ;
@@ -245,7 +254,7 @@ text
     = { printable_character } ;
 
 indent
-    = { space | tab } ;
+    = ( space | tab ), { space | tab } ;
 
 comment
     = "#", { printable_character }, newline ;
@@ -254,7 +263,9 @@ blank_line
     = [ indent ], newline ;
 
 lowercase_alpha = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;
-alphanumeric = lowercase_alpha | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+uppercase_alpha = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+alpha = lowercase_alpha | uppercase_alpha ;
+alphanumeric = alpha | digit ;
 digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 space = " " ;
 tab = "\t" ;
