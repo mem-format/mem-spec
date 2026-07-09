@@ -1,19 +1,29 @@
 {
   "name": "mem-parser",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official TypeScript reference parser for the .mem format",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mem-format/mem-spec.git",
+    "directory": "implementations/typescript"
+  },
+  "homepage": "https://github.com/mem-format/mem-spec",
+  "bugs": {
+    "url": "https://github.com/mem-format/mem-spec/issues"
+  },
   "scripts": {
     "build": "tsc",
     "test": "node --test dist/tests/runner.js"
   },
   "keywords": [
     "mem",
-    "parser"
+    "parser",
+    "ajaxspeaks"
   ],
-  "author": "",
+  "author": "mem-format",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^20.0.0",
