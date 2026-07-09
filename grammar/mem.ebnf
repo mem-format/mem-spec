@@ -16,7 +16,7 @@ section_line
     | comment ;
 
 directive
-    = "!!", { printable_character } ;
+    = "!!", printable_character, { printable_character } ;
 
 property
     = property_key, [ space ], "=", [ space ], { printable_character } ;

@@ -9,8 +9,8 @@ The `.mem` format is a lightweight, plain-text specification designed to provide
 
 ## Resources
 
-- [**MEM_SPEC.md**](MEM_SPEC.md): The official specification document detailing syntax, parser behavior, and integration guidelines.
-- [**mem.ebnf**](mem.ebnf): The formal Extended Backus-Naur Form (EBNF) grammar.
+- [**SPEC.md**](SPEC.md): The official specification document detailing syntax, parser behavior, and integration guidelines.
+- [**grammar/mem.ebnf**](grammar/mem.ebnf): The formal Extended Backus-Naur Form (EBNF) grammar.
 - [**tests/**](tests/): The official conformance test suite for `.mem` parsers.
 
 ## Conformance

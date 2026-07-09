@@ -5,6 +5,7 @@
 **License:** MIT  
 **Filename Extension:** `.mem`  
 **Provisional Media Type:** `text/x-mem`  
+**Namespace URI:** `https://github.com/bopstreams/mem-spec`  
 
 *(Note: This media type is provisional and not currently registered with IANA.)*
 
@@ -35,11 +36,11 @@ It does **not** define:
 
 ### 1.3. Conformance
 
-A conforming parser MUST expose information equivalent to the logical model (AST) defined in Section 4. It MUST correctly parse all required constructs defined by this specification, and preserve unknown sections and directives byte-for-byte.
+A conforming parser MUST expose information equivalent to the logical model (AST) defined in Section 4. It MUST correctly parse all required constructs defined by this specification. Parsers MUST preserve semantic content. Editors SHOULD preserve the original formatting of unknown constructs.
 
 ### 1.4. Terminology
 
-The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119.
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they appear in all capitals.
 
 ---
 
@@ -126,7 +127,7 @@ The following section names are officially reserved by this specification:
 Directives are immediate instructions or rules aimed directly at the system reading the file.
 *   **Syntax:** `!!<instruction>`
 *   **Example:** `!!never commit directly to main`
-*   Directives MAY be placed anywhere within a section to provide high-priority, localized context.
+*   Directives MUST contain at least one character of text. Directives MAY be placed anywhere within a section to provide high-priority, localized context.
 
 ### 3.5. Key-Value Pairs
 Standard property assignment within sections.
@@ -181,7 +182,8 @@ To ensure forward compatibility and prevent destructive edits, parsers MUST adhe
 
 *   Future versions MUST NOT break valid 1.x documents without a major version increment.
 *   Future revisions SHOULD avoid introducing syntax that changes the interpretation of existing valid documents.
-*   Unknown constructs conforming to the lexical grammar MUST be preserved byte-for-byte.
+*   Parsers MUST preserve the semantic content of unknown constructs conforming to the lexical grammar.
+*   Editors SHOULD preserve original formatting of unknown constructs.
 *   Malformed syntax MUST generate an error.
 *   Unknown sections MUST be preserved.
 *   Unknown directives MUST be preserved.
@@ -233,7 +235,7 @@ section_line
     | comment ;
 
 directive
-    = "!!", { printable_character } ;
+    = "!!", printable_character, { printable_character } ;
 
 property
     = property_key, [ space ], "=", [ space ], { printable_character } ;
@@ -272,3 +274,19 @@ tab = "\t" ;
 newline = "\n" | "\r\n" ;
 printable_character = ? any UTF-8 printable character ? ;
 ```
+
+---
+
+## References
+
+**Normative References**
+*   **RFC 2119**: Key words for use in RFCs to Indicate Requirement Levels
+*   **RFC 8174**: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words
+*   **RFC 3339**: Date and Time on the Internet: Timestamps
+*   **SemVer 2.0.0**: Semantic Versioning 2.0.0
+
+**Informative References**
+*   **Markdown**: CommonMark Specification
+*   **TextMate**: Language Grammars
+*   **JSON**: The JavaScript Object Notation (JSON) Data Interchange Format
+*   **YAML**: YAML Ain’t Markup Language
