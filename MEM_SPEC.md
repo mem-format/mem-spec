@@ -6,6 +6,8 @@
 **Filename Extension:** `.mem`  
 **Provisional Media Type:** `text/x-mem`  
 
+*(Note: This media type is provisional and not currently registered with IANA.)*
+
 ## 1. Introduction (Normative)
 
 The `.mem` format is a lightweight, plain-text specification designed to provide persistent, structured memory for tools that operate on codebases.
@@ -33,7 +35,7 @@ It does **not** define:
 
 ### 1.3. Conformance
 
-A parser is conformant if it correctly parses all required constructs defined by this specification, generates the specified Abstract Syntax Tree (AST), and preserves unknown sections and directives byte-for-byte.
+A conforming parser MUST produce an internal representation equivalent to the Abstract Syntax Tree (AST) defined in Section 4. It MUST correctly parse all required constructs defined by this specification, and preserve unknown sections and directives byte-for-byte.
 
 ### 1.4. Terminology
 
@@ -47,13 +49,14 @@ A `.mem` file is an indentation-sensitive, line-oriented document.
 
 ### 2.1. Encoding and Line Endings
 *   `.mem` files MUST be UTF-8 encoded. Implementations MUST preserve Unicode input without forced normalization.
+*   Implementations MUST NOT normalize NFC/NFD automatically.
 *   Files MUST use LF (`\n`) or CRLF (`\r\n`) line endings. Parsers MUST handle both transparently.
 *   The maximum line length is explicitly unlimited.
 
 ### 2.2. Whitespace and Indentation
 *   Section headers (`!`) MUST begin at column 0. No leading whitespace is permitted.
 *   Indented lines belong to the current active section.
-*   Parsers MUST support both Space (`\x20`) and Tab (`\x09`) characters for indentation.
+*   Parsers MUST support both Space (`\x20`) and Tab (`\x09`) characters for indentation. Mixed indentation is supported.
 *   The specification defines only **one indentation level** inherently (meaning "belongs to section"). Additional nesting is implementation-defined.
 *   Blank lines (lines containing only whitespace or no characters) MUST be ignored by the parser.
 
@@ -62,14 +65,19 @@ A `.mem` file is an indentation-sensitive, line-oriented document.
 *   Comments MUST be completely ignored by the parser, though they MAY be preserved in the AST.
 *   Inline comments (e.g., `key = value # comment`) are NOT supported. The `#` must be the first non-whitespace character on the line.
 
-### 2.4. Parse Errors and Recovery
+### 2.4. Semantic Model: Duplicates & Empty Values
+*   **Duplicate Sections:** Duplicate sections are fully legal. Parsers MUST preserve all occurrences in the AST. Merging logic is delegated to downstream applications.
+*   **Duplicate Keys:** Duplicate keys within a section are fully legal. Parsers MUST preserve all occurrences. Merging logic is delegated to downstream applications.
+*   **Empty Values:** Empty values for properties (e.g. `key = `) and empty comments (bare `#`) are legal.
+
+### 2.5. Parse Errors and Recovery
 Parse errors are fatal. Parsers MUST NOT attempt to guess intent for malformed syntax. A parser MUST reject documents when:
 *   The `!format` declaration is missing.
 *   The `!format` declaration is not the first non-comment line.
 *   The format version string is an invalid semantic version.
 *   Reserved syntax is malformed.
 
-### 2.5. Version Negotiation
+### 2.6. Version Negotiation
 *   Implementations MUST reject unsupported major versions.
 *   Minor versions MAY be accepted if they are forward-compatible.
 
@@ -90,6 +98,7 @@ Information is divided into distinct, top-level sections using the `!` prefix at
 *   **Syntax:** `!<section_name> [optional parameters]`
 *   Section names MUST match the regular expression: `[a-z][a-z0-9_-]*`
 *   Section names MUST be strictly case-sensitive.
+*   Section parameters are considered opaque strings and MUST be preserved as-is.
 *   Section order is semantically insignificant.
 *   Everything following a section header, until the next `!` header, is considered the content of that section.
 
@@ -101,7 +110,7 @@ The following section names are officially reserved by this specification:
 *   `!arch`: Architectural decisions and project structure.
 *   `!deps`: External dependencies and libraries.
 *   `!rules`: Coding conventions and behavioral directives.
-*   `!mem`: Chronological session logs. The optional parameter SHOULD be a date in `RFC3339 full-date` format (e.g., `YYYY-MM-DD`).
+*   `!mem`: Chronological session logs. The optional parameter SHOULD be a date in `RFC 3339 full-date (YYYY-MM-DD)` format.
 
 **Namespace Reservation:** Section names beginning with `!_` (e.g., `!_custom`) are explicitly reserved for future standard extensions.
 
@@ -123,7 +132,7 @@ Standard property assignment within sections.
 
 ## 4. Parser Output AST (Normative)
 
-A conforming parser SHOULD expose an Abstract Syntax Tree (AST) resembling the following structure:
+A conforming parser MUST produce an internal representation equivalent to the following Abstract Syntax Tree (AST):
 
 ```text
 Document
@@ -139,7 +148,7 @@ Section
 Node (Union Type)
  ├── Property { Key: String, Value: String }
  ├── Directive { Text: String }
- └── TextLine { Text: String }
+ └── RawText { Text: String }
 ```
 
 ---
@@ -165,11 +174,18 @@ To ensure interoperability and minimize version control diffs, writers SHOULD fo
 To ensure forward compatibility and prevent destructive edits, parsers MUST adhere to strict preservation rules:
 
 *   Future versions MUST NOT break valid 1.x documents without a major version increment.
-*   Unknown syntax that can be parsed without ambiguity MUST be preserved byte-for-byte whenever possible.
+*   Future revisions SHOULD avoid introducing syntax that changes the interpretation of existing valid documents.
+*   Unknown constructs conforming to the lexical grammar MUST be preserved byte-for-byte whenever possible.
 *   Malformed syntax MUST generate an error.
 *   Unknown sections MUST be preserved.
 *   Unknown directives MUST be preserved.
 *   Unknown metadata keys MUST be preserved.
+
+---
+
+## 7. Governance (Normative)
+
+The authoritative specification is the version published in the `mem-spec` repository.
 
 ---
 
@@ -211,28 +227,28 @@ section_line
     | comment ;
 
 directive
-    = "!!", text ;
+    = "!!", { printable_character } ;
 
 property
-    = identifier, [ space ], "=", [ space ], text ;
+    = identifier, [ space ], "=", [ space ], { printable_character } ;
 
 identifier
     = lowercase_alpha, { alphanumeric | "_" | "-" } ;
 
 parameter
-    = text ;
+    = { printable_character } ;
 
 semver
     = digit, { digit }, ".", digit, { digit }, ".", digit, { digit } ;
 
 text
-    = non_whitespace, { printable_character } ;
+    = { printable_character } ;
 
 indent
-    = space, { space } | tab, { tab } ;
+    = { space | tab } ;
 
 comment
-    = "#", text, newline ;
+    = "#", { printable_character }, newline ;
 
 blank_line
     = [ indent ], newline ;
@@ -243,6 +259,5 @@ digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 space = " " ;
 tab = "\t" ;
 newline = "\n" | "\r\n" ;
-non_whitespace = ? any character except space, tab, newline ? ;
 printable_character = ? any UTF-8 printable character ? ;
 ```

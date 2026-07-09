@@ -1,8 +1,0 @@
-!format 1.0.0
-
-!state
-  task = Example
-  
-  
-!arch
-  Rules below
