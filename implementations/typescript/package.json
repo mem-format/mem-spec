@@ -1,0 +1,22 @@
+{
+  "name": "@mem-format/parser",
+  "version": "1.0.0",
+  "description": "Official TypeScript reference parser for the .mem format",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test dist/tests/runner.js"
+  },
+  "keywords": [
+    "mem",
+    "parser"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  }
+}
