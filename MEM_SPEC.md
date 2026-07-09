@@ -3,12 +3,13 @@
 **Version:** 1.0.0  
 **Status:** Active  
 **License:** MIT  
+**Media Type:** `text/vnd.mem`
 
 ## 1. Introduction
 
 The `.mem` format is a lightweight, plain-text specification designed to provide persistent, structured memory for AI systems. 
 
-By standardizing memory as a human-readable file, the `.mem` format ensures that context survives session boundaries and agent handoffs. This format acts as a portable memory layer that works across AI assistants, enabling interoperability and reducing the token cost of project ingestion.
+By standardizing memory as a human-readable file, the `.mem` format ensures that context survives session boundaries and agent handoffs. This format acts as a portable memory layer that works across AI assistants, enabling interoperability and enabling implementations to reduce the amount of information transmitted to AI systems by representing structured knowledge in a compact format.
 
 ### 1.1. Design Principles
 
@@ -79,6 +80,8 @@ The following section names are officially reserved by this specification:
 
 **Namespace Reservation:** Section names beginning with `!_` (e.g., `!_custom`) are explicitly reserved for future standard extensions.
 
+**Reserved `!meta` Fields:** Under the `!meta` section, the following keys are reserved for common properties: `name`, `description`, `version`, `created`, `updated`, `author`, `license`, `repository`. Tools SHOULD converge on these keys when writing metadata.
+
 Future versions MAY define additional reserved sections. 
 Implementations MUST parse and securely preserve unknown sections, even if they do not natively understand them.
 
@@ -96,18 +99,18 @@ Standard property assignment within sections.
 
 ---
 
-## 4. Architecture & Integration Guidelines
+## 4. Implementation Guidelines
 
 Building a robust ecosystem around the `.mem` format relies on separating responsibilities. Tool builders SHOULD structure their implementations around three distinct layers:
 
-1.  **Parser:** Reads the `.mem` text file and produces an Abstract Syntax Tree (AST).
-2.  **Renderer:** Transforms the AST into an optimized text payload (e.g., a Claude prompt or a system message block).
-3.  **Loader:** Orchestrates injecting the Renderer output into the target AI application (e.g., Cursor, Copilot).
+1.  **Parser:** Reads the `.mem` text file and produces an Abstract Syntax Tree (AST) or structured object.
+2.  **Renderer:** Transforms the parsed structure into an optimized text payload (e.g., a system prompt block for an AI assistant).
+3.  **Loader:** Orchestrates injecting the Renderer output into the target application or workflow.
 
 ### 4.1. Text-Based Prompts
-Implementations MAY wrap `.mem` content in an implementation-specific container to clearly separate project memory from surrounding prompt text. 
+Example prompt-based implementations MAY wrap the rendered memory inside an implementation-specific container to clearly separate project memory from surrounding prompt text.
 
-For example, an XML wrapper is commonly used when interacting with models like Claude:
+Example container:
 
 ```xml
 <project_memory>
@@ -120,19 +123,7 @@ For example, an XML wrapper is commonly used when interacting with models like C
 ```
 
 **Instruction for AI Agents:**
-The AI agent MUST treat the injected memory block as read-only ground truth. It SHOULD NOT attempt to modify the contents of this block directly in conversational responses.
-
-### 4.2. JSON / YAML Configurations
-When the target AI tool uses JSON or YAML configurations, the tool MUST inject a root-level property pointing to the memory file, rather than embedding the entire text body, if supported by the tool's architecture.
-
-The path SHOULD be resolved relative to the project root.
-
-**JSON:**
-```json
-{
-  "project_memory_path": "./project.mem"
-}
-```
+When rendered into an AI's context, the AI system SHOULD treat the injected memory block as read-only ground truth, and SHOULD NOT attempt to modify the contents of this block directly in conversational responses.
 
 ---
 
@@ -146,7 +137,7 @@ The format adheres to Semantic Versioning expectations:
 *   **2.0.0:** May introduce breaking syntax changes.
 
 ### 5.2. Governance
-Governance is currently maintained by the AjaxSpeaks project. Future revisions may transition to an independent steering committee as additional implementations emerge.
+The canonical specification is maintained in the public `mem-spec` repository.
 
 ---
 
@@ -163,6 +154,8 @@ The following is a complete, valid `.mem` document demonstrating the format:
   did = Implemented Tier 4 tests
 
 !meta
+  name = Awesome App
+  version = 1.0.0
   framework = react
   runtime = node
 
@@ -177,4 +170,19 @@ The following is a complete, valid `.mem` document demonstrating the format:
 !mem 2026-07-09
   - Completed auth flow refactor
   - Next: Integrate with payment API
+```
+
+---
+
+## Appendix: Loader Implementation Examples
+
+When a target AI tool uses JSON or YAML configurations, the tool loader MAY inject a root-level property pointing to the memory file, rather than embedding the entire text body, if supported by the tool's architecture.
+
+The path SHOULD be resolved relative to the project root.
+
+**JSON:**
+```json
+{
+  "project_memory_path": "./project.mem"
+}
 ```
