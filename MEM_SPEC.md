@@ -20,6 +20,9 @@ A `.mem` file is an indentation-sensitive, line-oriented document language. Whil
 
 ### 2.1. The Format Declaration
 The first line of any valid `.mem` file MUST be a format declaration.
+
+The `!format` declaration identifies the version of the `.mem` specification used by the document. It is part of the protocol layer and MUST appear exactly once as the first line of the file. It is not considered a data section.
+
 *   **Syntax:** `!format <semver>`
 *   **Example:** `!format 1.0.0`
 *   Parsers MUST strictly validate the Semantic Versioning string (e.g., `\d+(?:\.\d+\.\d+)?`). Variations like `v1` or `1.x` MUST trigger a parse error.
