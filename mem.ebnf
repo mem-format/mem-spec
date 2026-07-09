@@ -1,0 +1,49 @@
+(* 
+ * Extended Backus-Naur Form (EBNF) grammar for the .mem format v1.0.0
+ * This formal grammar serves as the definitive reference for parser implementations.
+ *)
+
+document         = { blank_line | comment } , format_decl , { section | blank_line | comment } ;
+
+format_decl      = "!format" , whitespace , semver , newline ;
+
+section          = section_header , { section_content | blank_line | comment } ;
+
+section_header   = "!" , identifier , [ whitespace , section_params ] , newline ;
+
+section_params   = { non_newline_char } ;
+
+section_content  = directive | key_value | list_item | text_line ;
+
+directive        = [ indent ] , "!!" , { non_newline_char } , newline ;
+
+key_value        = [ indent ] , key , whitespace , "=" , whitespace , value , newline ;
+
+list_item        = [ indent ] , "-" , whitespace , { non_newline_char } , newline ;
+
+text_line        = indent , { non_newline_char } , newline ;
+
+key              = { non_whitespace_char - "=" } ;
+
+value            = { non_newline_char } ;
+
+comment          = [ indent ] , "#" , { non_newline_char } , newline ;
+
+blank_line       = [ whitespace ] , newline ;
+
+identifier       = letter , { letter | digit | "_" | "-" } ;
+
+semver           = digit , { digit } , "." , digit , { digit } , "." , digit , { digit } ;
+
+indent           = space | tab , { space | tab } ;
+
+whitespace       = { space | tab } ;
+
+non_newline_char = ? any UTF-8 character except LF or CRLF ? ;
+non_whitespace_char = ? any UTF-8 character except space, tab, LF, or CRLF ? ;
+
+letter           = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+digit            = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+space            = " " ;
+tab              = "\t" ;
+newline          = "\n" | "\r\n" ;
