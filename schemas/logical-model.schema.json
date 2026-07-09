@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mem Logical Model AST",
+  "type": "object",
+  "properties": {
+    "FormatVersion": {
+      "type": "string"
+    },
+    "Sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "Parameter": {
+            "type": "string"
+          },
+          "Children": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "oneOf": [
+                {
+                  "properties": {
+                    "Type": { "const": "Property" },
+                    "Key": { "type": "string" },
+                    "Value": { "type": "string" }
+                  },
+                  "required": ["Type", "Key", "Value"]
+                },
+                {
+                  "properties": {
+                    "Type": { "const": "Directive" },
+                    "Text": { "type": "string" }
+                  },
+                  "required": ["Type", "Text"]
+                },
+                {
+                  "properties": {
+                    "Type": { "const": "Raw" },
+                    "Text": { "type": "string" }
+                  },
+                  "required": ["Type", "Text"]
+                }
+              ]
+            }
+          }
+        },
+        "required": ["Name", "Children"]
+      }
+    },
+    "Comments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": ["FormatVersion", "Sections"]
+}
