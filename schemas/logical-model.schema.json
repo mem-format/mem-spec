@@ -39,7 +39,7 @@
                 },
                 {
                   "properties": {
-                    "Type": { "const": "Raw" },
+                    "Type": { "const": "TextLine" },
                     "Text": { "type": "string" }
                   },
                   "required": ["Type", "Text"]

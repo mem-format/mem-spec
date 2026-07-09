@@ -22,7 +22,7 @@ property
     = property_key, [ space ], "=", [ space ], { printable_character } ;
 
 property_key
-    = alpha, { alphanumeric | "_" | "-" } ;
+    = lowercase_alpha, { alphanumeric | "_" | "-" } ;
 
 identifier
     = lowercase_alpha, { alphanumeric | "_" | "-" } ;
@@ -37,7 +37,7 @@ text
     = { printable_character } ;
 
 indent
-    = ( space | tab ), { space | tab } ;
+    = space | tab, { space | tab } ;
 
 comment
     = "#", { printable_character }, newline ;

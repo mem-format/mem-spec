@@ -5,9 +5,10 @@
 **License:** MIT  
 **Filename Extension:** `.mem`  
 **Provisional Media Type:** `text/x-mem`  
+**Status:** Unregistered  
 **Namespace URI:** `https://github.com/bopstreams/mem-spec`  
 
-*(Note: This media type is provisional and not currently registered with IANA.)*
+*(Note: Future versions MAY register an official media type with IANA.)*
 
 ## 1. Introduction (Normative)
 
@@ -36,8 +37,13 @@ It does **not** define:
 
 ### 1.3. Conformance
 
-A conforming parser MUST expose information equivalent to the logical model (AST) defined in Section 4. It MUST correctly parse all required constructs defined by this specification. Parsers MUST preserve semantic content. Editors SHOULD preserve the original formatting of unknown constructs.
+We define two classes of conformance:
 
+**Parser Conformance**
+A conforming parser MUST expose information equivalent to the canonical information model (CIM) defined in Section 4. It MUST correctly parse all required constructs defined by this specification. Parsers MUST preserve semantic content.
+
+**Editor Conformance**
+A conforming editor MUST preserve the original formatting, comments, section ordering, and whitespace of unknown constructs.
 ### 1.4. Terminology
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they appear in all capitals.
@@ -64,11 +70,11 @@ A `.mem` file is an indentation-sensitive, line-oriented document.
 
 ### 2.3. Comments
 *   Any line where the first non-whitespace character is a hash (`#`) is a comment.
-*   Comments MUST be completely ignored by the parser, though they MAY be preserved in the logical model.
+*   Comments MUST be completely ignored by the parser, though they MAY be preserved in the canonical information model.
 *   Inline comments (e.g., `key = value # comment`) are NOT supported. The `#` must be the first non-whitespace character on the line.
 
 ### 2.4. Semantic Model: Duplicates & Empty Values
-*   **Duplicate Sections:** Duplicate sections are fully legal. Parsers MUST preserve all occurrences in the logical model. Merging logic is delegated to downstream applications.
+*   **Duplicate Sections:** Duplicate sections are fully legal. Parsers MUST preserve all occurrences in the canonical information model. Merging logic is delegated to downstream applications.
 *   **Duplicate Keys:** Duplicate keys within a section are fully legal. Parsers MUST preserve all occurrences. Merging logic is delegated to downstream applications.
 *   **Empty Values:** Empty values for properties (e.g. `key = `) and empty comments (bare `#`) are legal.
 
@@ -87,6 +93,23 @@ Parse errors are fatal. Parsers MUST NOT attempt to guess intent for malformed s
 ### 2.6. Version Negotiation
 *   Implementations MUST reject unsupported major versions.
 *   Minor versions MAY be accepted if they are forward-compatible.
+
+### 2.7. Parser State Machine
+
+The following state machine summarizes the expected parser behavior for evaluating a line of a `.mem` file:
+
+```mermaid
+graph TD
+    START --> ReadLine
+    ReadLine --> CommentCheck{Is comment?}
+    CommentCheck -- Yes --> Skip[Ignore Line]
+    CommentCheck -- No --> HeaderCheck{Is header `!`?}
+    Skip --> ReadLine
+    HeaderCheck -- Yes --> Section[Start New Section]
+    HeaderCheck -- No --> Content[Parse Line into Active Section]
+    Section --> ReadLine
+    Content --> ReadLine
+```
 
 ---
 
@@ -119,7 +142,7 @@ The following section names are officially reserved by this specification:
 *   `!rules`: Coding conventions and behavioral directives.
 *   `!mem`: Chronological session logs. The optional parameter SHOULD be a date in `RFC 3339 full-date (YYYY-MM-DD)` format.
 
-**Namespace Reservation:** Section names beginning with `!_` (e.g., `!_custom`) are explicitly reserved for future standard extensions.
+**Namespace Reservation:** Reserved section names begin with `!` followed by a lowercase identifier. Section names beginning with `!_` (e.g., `!_custom`) are explicitly reserved for future standard extensions.
 
 **Reserved `!meta` Fields:** Under the `!meta` section, the following keys are reserved for common properties: `name`, `description`, `version`, `created`, `updated`, `author`, `license`, `repository`. Tools SHOULD converge on these keys when writing metadata.
 
@@ -132,12 +155,12 @@ Directives are immediate instructions or rules aimed directly at the system read
 ### 3.5. Key-Value Pairs
 Standard property assignment within sections.
 *   **Syntax:** `[indent]<key> = <value>`
-*   Keys MUST match the regular expression: `[a-zA-Z][a-zA-Z0-9_-]*`
+*   Keys MUST match the regular expression: `[a-z][a-z0-9_-]*`
 *   **Escaping:** No complex escaping is required. The key is defined as all text before the first `=` character, trimmed of leading/trailing whitespace. Keys MUST NOT contain spaces. The value is defined as all text after the first `=` character until the end of the line, trimmed.
 
 ---
 
-## 4. Parser Output Logical Model (Normative)
+## 4. Canonical Information Model (CIM) (Normative)
 
 A conforming parser MUST expose information equivalent to the following canonical information model:
 
@@ -155,7 +178,7 @@ Section
 Node (Union Type)
  ├── Property { Key: String, Value: String }
  ├── Directive { Text: String }
- └── Raw { Text: String }
+ └── TextLine { Text: String }
 ```
 
 ---
@@ -194,6 +217,18 @@ To ensure forward compatibility and prevent destructive edits, parsers MUST adhe
 ## 7. Governance (Normative)
 
 The canonical specification is the version published in the `mem-spec` repository.
+
+---
+
+## 8. Security Considerations (Normative)
+
+`.mem` files may contain project state, credentials, architectural implementation details, or other sensitive information. Implementations SHOULD avoid automatically transmitting `.mem` files to external services or executing code embedded within them without explicit user consent.
+
+---
+
+## 9. IANA Considerations (Normative)
+
+This document does not request any IANA actions at this time.
 
 ---
 
