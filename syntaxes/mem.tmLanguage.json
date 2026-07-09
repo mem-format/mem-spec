@@ -19,7 +19,7 @@
     "headers": {
       "patterns": [
         {
-          "match": "^(![a-z]+)(?:[ \\t]+([\\d\\.]+))?(?:[ \\t]+(\\d{4}-\\d{2}-\\d{2}))?[ \\t]*$",
+          "match": "^(![a-z]+)(?:[ \\t]+([\\d\\.]+))?(?:[ \\t]+(\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}:\\d{2}Z)?))?[ \\t]*$",
           "captures": {
             "1": { "name": "keyword.control.section.mem" },
             "2": { "name": "constant.numeric.version.mem" },

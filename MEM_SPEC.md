@@ -6,9 +6,9 @@
 
 ## 1. Introduction
 
-The `.mem` format is a lightweight, plain-text, Git-friendly specification designed to provide persistent, project-scoped memory for autonomous AI coding agents (such as Cline, Roo Code, Cursor, and Copilot). 
+The `.mem` format is a lightweight, plain-text, Git-friendly specification designed to provide persistent, structured memory for AI systems. 
 
-By standardizing memory as a human-readable file, the `.mem` format ensures that context survives session boundaries, IDE changes, and agent handoffs without relying on proprietary, opaque cloud databases.
+By standardizing memory as a human-readable text file, the `.mem` format ensures that context survives session boundaries and agent handoffs. Because it is pure text, it is natively understood by Git and GitHub—diffs are readable, and merge conflicts are easily resolved.
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",  "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119.
 
@@ -16,7 +16,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ## 2. File Structure
 
-A `.mem` file is fundamentally an indentation-sensitive, structured Markdown derivative.
+A `.mem` file is an indentation-sensitive, line-oriented document language. While it shares visual similarities with Markdown, it does not require Markdown's block-level elements (like tables or code blocks).
 
 ### 2.1. The Format Declaration
 The first line of any valid `.mem` file MUST be a format declaration.
@@ -31,8 +31,8 @@ Information is divided into distinct, top-level sections using the `!` prefix at
     *   `!state`: The current, active state of the project (What is the agent currently doing?).
     *   `!files`: Key files relevant to the current objective.
     *   `!arch`: Architectural decisions and rules.
-    *   `!mem YYYY-MM-DD`: A chronological diary entry or completed session summary.
-        *   Each entry SHOULD be formatted as a bullet point (`- `).
+    *   `!mem YYYY-MM-DD[THH:MM:SSZ]`: A chronological diary entry. ISO-8601 timestamps are allowed for precise ordering.
+        *   Each entry SHOULD be formatted as a bullet point (`- `) or as non-empty indented lines representing a single entry.
         *   Multiple bullets per date are allowed.
 *   Everything following a section header, until the next `!` header, is considered the content of that section.
 
@@ -42,15 +42,21 @@ Directives are immediate instructions or rules aimed directly at the AI agent re
 *   **Example:** `!!never commit directly to main`
 *   Directives MAY be placed anywhere within a section to provide high-priority, localized context.
 
-### 2.4. Key-Value Pairs
+### 2.4. Key-Value Pairs & Arrays
 Standard property assignment within sections.
-*   **Syntax:** `[indent] <key> = <value>`
+*   **Syntax:** `[indent] <key>=<value>` (whitespace around `=` is OPTIONAL).
+*   **Arrays:** Every non-empty indented line under a section or key represents one entry.
 *   **Example:** 
 ```text
 !meta
-  framework = react
-  runtime = node
-  language = typescript
+  generator = AjaxSpeaks
+  version = 3.0
+  created = 2026-07-09T14:22:01Z
+
+!files
+  foo.ts
+  bar.ts
+  baz.ts
 ```
 This syntax relies on indentation to group properties effectively under a section header.
 
@@ -113,10 +119,10 @@ Implementations providing syntax support SHOULD target the following core scopes
 
 ## 5. Extensibility & Governance
 
-The `.mem` format is explicitly designed to be extensible. Tool authors MAY define custom section headers (e.g., `!mytarget`) as long as they adhere to the `!<word>` syntax regex: `/^\![a-z]+(?:\s+\d+(?:\.\d+\.\d+)?)?(?:\s+\d{4}-\d{2}-\d{2})?$/`. Unrecognized sections MUST be parsed and preserved securely by standard tools, even if they are ignored during specific formatting operations.
+The `.mem` format is explicitly designed to be extensible. Tool authors MAY define custom section headers (e.g., `!mytarget`) as long as they adhere to the `!<word>` syntax regex: `/^\![a-z]+(?:\s+\d+(?:\.\d+\.\d+)?)?(?:\s+\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)?$/`. Unrecognized sections MUST be parsed and preserved securely by standard tools, even if they are ignored during specific formatting operations.
 
 ### 5.1. Governance
-The `.mem` format is governed by the AjaxSpeaks Memory Protocol Foundation, an independent steering committee. The specification is open to contributions and revisions via the public `mem-spec` repository. Major version changes (e.g., `1.0.0` → `2.0.0`) require consensus from at least two independent tool maintainers.
+The specification is maintained in a public repository. Governance may evolve as independent implementations emerge. Major version changes (e.g., `1.0.0` → `2.0.0`) require consensus from active tool maintainers.
 
 ---
 
