@@ -1,0 +1,9 @@
+!format 1.0.0
+!meta
+  name = Advanced Config
+  author = AjaxBeats
+!_custom
+  some_custom_field = 42
+!state
+  task = Parse advanced structures
+!!Do not panic on custom extensions

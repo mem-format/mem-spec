@@ -3,13 +3,14 @@
 **Version:** 1.0.0  
 **Status:** Active  
 **License:** MIT  
-**Media Type:** `text/vnd.mem`
+**Filename Extension:** `.mem`  
+**Provisional Media Type:** `text/x-mem`  
 
 ## 1. Introduction
 
 The `.mem` format is a lightweight, plain-text specification designed to provide persistent, structured memory for AI systems. 
 
-By standardizing memory as a human-readable file, the `.mem` format ensures that context survives session boundaries and agent handoffs. This format acts as a portable memory layer that works across AI assistants, enabling interoperability and enabling implementations to reduce the amount of information transmitted to AI systems by representing structured knowledge in a compact format.
+By standardizing memory as a human-readable file, the `.mem` format ensures that context survives session boundaries and agent handoffs. This format acts as a portable memory layer that works across AI assistants, enabling interoperability while allowing implementations to reduce the amount of information transmitted to AI systems by representing structured knowledge in a compact form.
 
 ### 1.1. Design Principles
 
@@ -17,14 +18,24 @@ The `.mem` format is designed around five core principles:
 1. **Human-readable:** The format must be easily readable and editable by humans without specialized tooling.
 2. **Machine-parseable:** The structure must allow for strict, deterministic parsing without complex heuristics.
 3. **Git-friendly:** Because it is pure text, it is natively understood by version control. Diffs are readable, and merge conflicts are easily resolved.
-4. **AI-efficient:** It utilizes structural shorthand (indentation, prefixes) rather than verbose markdown tables, maximizing information density and minimizing token usage.
+4. **AI-efficient:** It encourages structural shorthand that implementations can use to increase information density and often reduce token usage.
 5. **Tool-independent:** It is a universal protocol, not tied to any single CLI, IDE extension, or AI model.
 
-### 1.2. Conformance
+### 1.2. Scope
+
+This specification defines the syntax and parsing behavior of `.mem` documents.
+
+It does **not** define:
+*   How AI systems reason over memory
+*   How implementations store memory internally
+*   Transport protocols
+*   Synchronization mechanisms
+
+### 1.3. Conformance
 
 A parser is conformant if it correctly parses all required constructs defined by this specification and preserves unknown sections and directives without modification.
 
-### 1.3. Terminology
+### 1.4. Terminology
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119.
 
@@ -49,6 +60,13 @@ A `.mem` file is an indentation-sensitive, line-oriented document.
 *   Any line where the first non-whitespace character is a hash (`#`) is a comment.
 *   Comments MUST be completely ignored by the parser.
 *   Inline comments (e.g., `key = value # comment`) are NOT supported. The `#` must be the first non-whitespace character on the line.
+
+### 2.4. Parse Errors
+A parser MUST reject documents when:
+*   The `!format` declaration is missing.
+*   The `!format` declaration is not the first non-comment line.
+*   The format version string is an invalid semantic version.
+*   Reserved syntax is malformed.
 
 ---
 
@@ -101,13 +119,13 @@ Standard property assignment within sections.
 
 ## 4. Implementation Guidelines
 
-Building a robust ecosystem around the `.mem` format relies on separating responsibilities. Tool builders SHOULD structure their implementations around three distinct layers:
+Building a robust ecosystem around the `.mem` format relies on separating responsibilities. Tool builders SHOULD structure their implementations around distinct layers, using `.mem` as an Intermediate Representation (IR):
 
 1.  **Parser:** Reads the `.mem` text file and produces an Abstract Syntax Tree (AST) or structured object.
 2.  **Renderer:** Transforms the parsed structure into an optimized text payload (e.g., a system prompt block for an AI assistant).
 3.  **Loader:** Orchestrates injecting the Renderer output into the target application or workflow.
 
-### 4.1. Text-Based Prompts
+### 4.1. Informative Example: Text-Based Prompts
 Example prompt-based implementations MAY wrap the rendered memory inside an implementation-specific container to clearly separate project memory from surrounding prompt text.
 
 Example container:
@@ -123,11 +141,11 @@ Example container:
 ```
 
 **Instruction for AI Agents:**
-When rendered into an AI's context, the AI system SHOULD treat the injected memory block as read-only ground truth, and SHOULD NOT attempt to modify the contents of this block directly in conversational responses.
+When rendered into an AI's context, tools generally instruct the AI system to treat the injected memory block as read-only ground truth, and prompt the AI not to attempt to modify the contents of the block directly in conversational responses. The `.mem` format itself does not mandate how AI systems internalize these instructions; it only mandates how the document is structured.
 
 ---
 
-## 5. Versioning & Governance
+## 5. Versioning & Compatibility
 
 The `.mem` format is explicitly designed to be extensible. Tool authors MAY define custom section headers (e.g., `!mytarget`) as long as they adhere to the section syntax regex and do not use the reserved `!_` prefix.
 
@@ -136,7 +154,14 @@ The format adheres to Semantic Versioning expectations:
 *   **1.x.x:** Backward-compatible additions (e.g., adding a new standard reserved section).
 *   **2.0.0:** May introduce breaking syntax changes.
 
-### 5.2. Governance
+### 5.2. Compatibility
+To ensure forward compatibility, parsers MUST adhere to the following rules:
+*   Future versions MUST NOT break valid 1.x documents without a major version increment.
+*   Unknown sections MUST be preserved.
+*   Unknown directives MUST be preserved.
+*   Unknown metadata keys MUST be preserved.
+
+### 5.3. Governance
 The canonical specification is maintained in the public `mem-spec` repository.
 
 ---
@@ -174,7 +199,7 @@ The following is a complete, valid `.mem` document demonstrating the format:
 
 ---
 
-## Appendix: Loader Implementation Examples
+## Appendix A (Informative): Loader Examples
 
 When a target AI tool uses JSON or YAML configurations, the tool loader MAY inject a root-level property pointing to the memory file, rather than embedding the entire text body, if supported by the tool's architecture.
 
