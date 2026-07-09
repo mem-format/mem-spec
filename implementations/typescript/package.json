@@ -1,5 +1,5 @@
 {
-  "name": "@mem-format/parser",
+  "name": "mem-parser",
   "version": "1.0.0",
   "description": "Official TypeScript reference parser for the .mem format",
   "main": "dist/index.js",
